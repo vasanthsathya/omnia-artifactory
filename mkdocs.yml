@@ -184,6 +184,7 @@ nav:
     - IMAGE BUILD MANAGER:
       - HowTo/image_build_manager/index.md
       - Build Images: HowTo/image_build_manager/build_images.md
+      - Configure Image Build for Dual-Stack: HowTo/image_build_manager/configure_dual_stack_services.md
     - DISCOVERY:
       - HowTo/discovery/index.md
       - Discover Nodes Using OME: HowTo/discovery/discover_nodes.md

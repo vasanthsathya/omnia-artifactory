@@ -65,14 +65,14 @@ Load the installed environment and list the current artifacts:
 ```bash title="Run on: OIM host"
 source /etc/profile.d/omnia-env.sh
 s3cmd ls -r s3://boot-images/
-/usr/local/bin/regctl repo ls "${SYSTEM_ADMIN_NIC_IPV4}:5000"
+/usr/local/bin/regctl repo ls "${SYSTEM_OIM_HOSTNAME}:5000"
 ```
 
 To inspect the tags for one repository returned by `regctl repo ls`, run:
 
 ```bash title="Run on: OIM host"
 /usr/local/bin/regctl tag ls \
-  "${SYSTEM_ADMIN_NIC_IPV4}:5000/<repository-name>"
+  "${SYSTEM_OIM_HOSTNAME}:5000/<repository-name>"
 ```
 
 The cleanup pattern is applied to complete S3 object paths and registry
@@ -189,7 +189,7 @@ option for this domain operation.
 
     ```bash title="Run on: OIM host"
     /usr/local/bin/regctl tag ls \
-      "${SYSTEM_ADMIN_NIC_IPV4}:5000/<repository-name>"
+      "${SYSTEM_OIM_HOSTNAME}:5000/<repository-name>"
     ```
 
     A repository can remain visible after all its tags are deleted. This is

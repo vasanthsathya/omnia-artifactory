@@ -91,7 +91,8 @@ are not supported.
   manage systemd services and firewall rules, and run Podman.
 - When host firewall policy blocks the required traffic, allow access to the
   S3 endpoint. Also allow TCP port 5000 from the ARM build host when building
-  aarch64 images. Image Build Manager does not add these firewall rules during
+  aarch64 images. In a dual-stack deployment, allow ports 9000, 9001, and 5000
+  over IPv6 as well. Image Build Manager does not add these firewall rules during
   preparation.
 - Before each build, Image Build Manager checks the free space of the volume
   that holds the local registry data. It warns when the free space is below
@@ -110,8 +111,10 @@ the procedure loads them into the current shell.
 | Variable | Requirement |
 |----------|-------------|
 | `SYSTEM_ADMIN_NIC_IPV4` | Required. IPv4 address assigned to the OIM administrative NIC. |
+| `SYSTEM_ADMIN_NIC_IPV6` | Optional. IPv6 address of the OIM administrative NIC. Setting it enables dual-stack. |
 | `SYSTEM_HOSTNAME` | Required. Short hostname of the OIM. |
 | `SYSTEM_DOMAIN_NAME` | Required. Domain name of the OIM. |
+| `SYSTEM_OIM_HOSTNAME` | Derived as `<SYSTEM_HOSTNAME>.<SYSTEM_DOMAIN_NAME>`; do not set it. Used in the storage endpoint and the registry host. |
 | `OMNIA_DATA_PATH` | Required. Root Omnia data path; the standard value is `/opt/omnia`. |
 | `OMNIA_VERSION` | Required. Included in generated image names. |
 | `OMNIA_PROJECT_NAME` | Optional. Defaults to `project_default`. |
@@ -153,13 +156,18 @@ files are not stored in the Image Build Manager input directory.
 | [Catalog JSON](../main/update_catalog.md) | `functional_groups_source: "catalog"` | Read from the absolute path set in `CATALOG_FILE_PATH`. Packages are resolved through `catalog.functionallayer`, `catalog.groups`, and `catalog.packages`. Layer names beginning with `baseos` provide base packages directly. If none exists, the manager combines packages from all groups whose `type` is `baseos` and assigns that union to every discovered RHEL version. Each compute layer obtains its OS version from its referenced `baseos` group. Catalogs containing several RHEL versions require a distinct base OS group for each version. Keys containing `driver_group` are excluded from image packages and installed after boot during provisioning. |
 
 For MinIO, leave `s3_configurations.endpoint_url` empty; the endpoint is set to
-`http://<SYSTEM_ADMIN_NIC_IPV4>:9000`. For PowerScale, set the provider to
+`http://<SYSTEM_OIM_HOSTNAME>:9000`. For PowerScale, set the provider to
 `powerscale` and provide a reachable HTTP or HTTPS endpoint. PowerScale is an
 external backend, so Image Build Manager does not deploy or initialize it.
 Before building, configure `s3cmd` and `/root/.s3cfg` on the OIM for that
 endpoint, and ensure the `boot-images` and `efi` buckets exist. The supplied
 credentials must allow object read/write and ACL updates. The bucket names
 used by the workflow are fixed.
+
+For an external S3 endpoint that is an IPv6 address, also set
+`s3_configurations.boot_endpoint_url` to an IPv4-reachable endpoint, because nodes
+fetch the root file system over IPv4 during network boot. See
+[Configure Image Build for Dual-Stack](configure_dual_stack_services.md).
 
 ## Procedure
 
@@ -220,6 +228,7 @@ union for every discovered version. Layers named
     s3_configurations:
       provider: "minio"            # minio or powerscale
       endpoint_url: ""              # empty for minio; required for powerscale
+      # boot_endpoint_url: ""      # optional; external S3 with an IPv6 endpoint_url only
 
     functional_groups_source: "catalog"    # config or catalog
 
@@ -230,7 +239,7 @@ union for every discovered version. Layers named
       backup_s3_images: false        # config mode only: copy rebuilt artifacts to *_prev
       repo_ssl_verify: true          # enable repository SSL and GPG checks
 
-    aarch64_inventory_host_ip: ""   # empty skips aarch64 builds
+    aarch64_inventory_host: ""      # empty skips aarch64 builds
     aarch64_ssh_user: "root"
 
     # Optional. Remove the leading # to push images to Harbor. For all
@@ -238,7 +247,7 @@ union for every discovered version. Layers named
     # external_oci_registry:
     #   registry_type: "harbor"
     #   registry_protocol: "https"
-    #   registry_hostname: "harbor.example.com"
+    #   registry_host: "harbor.example.com"
     #   namespace_name: "hpc-images"
     #   auth_type: "basic"
     ```
@@ -319,9 +328,10 @@ union for every discovered version. Layers named
     `image_build_config.yml`; the workflow derives the groups from the selected
     package source.
 
-4. To build aarch64 images, set `aarch64_inventory_host_ip` and
-   `aarch64_ssh_user` in `image_build_config.yml`. Leave the IP empty for an
-   x86_64-only build.
+4. To build aarch64 images, set `aarch64_inventory_host` and
+   `aarch64_ssh_user` in `image_build_config.yml`. Leave the host empty for an
+   x86_64-only build. The aarch64 build host must resolve the OIM host name. See
+   [Configure Image Build for Dual-Stack](configure_dual_stack_services.md).
 
 5. Run the environment precheck. Choose one execution method; do not run both
    commands for the same operation.
@@ -466,7 +476,7 @@ To push the OCI image of every functional group to Harbor, add the `external_oci
     external_oci_registry:
       registry_type: "harbor"
       registry_protocol: "https"
-      registry_hostname: "harbor.example.com"
+      registry_host: "harbor.example.com"
       registry_port: 443
       namespace_name: "hpc-images"
       auth_type: "basic"
@@ -510,7 +520,7 @@ During the build, Image Build Manager performs the following actions for the reg
 - Checks the registry before any build work. The check covers the TLS handshake, the authentication, and access to the Harbor project. Each request has a 30-second limit. A failed check stops the run, and no build starts.
 - Builds as usual in the local registry, and then annotates the OCI image of each functional group in the local registry.
 - Adds the release tag and, in catalog mode, the catalog-digest tag in the local registry.
-- Copies every tag to `<registry_hostname>[:<registry_port>]/<namespace_name>/<OIM_hostname>/<image_name>`. The port is omitted when it is the default for the protocol. The OS-version tag is pushed last.
+- Copies every tag to `<registry_host>[:<registry_port>]/<namespace_name>/<OIM_hostname>/<image_name>`. The port is omitted when it is the default for the protocol. The OS-version tag is pushed last.
 - Reads the digest of every pushed tag from Harbor. The digest must equal the local digest.
 - Retries a transient failure (HTTP 429, HTTP 5xx, or a timeout) up to `retry_count` times. The wait between retries grows exponentially and does not exceed 60 seconds.
 
@@ -582,7 +592,9 @@ If the push to Harbor failed, the run keeps the local images and prints a warnin
     - `image_build_type` is `image-thrillhouse`. This is a fixed provenance
       marker that records the build engine; it is an output field, not a
       configurable parameter in `image_build_config.yml`.
-    - `s3_configurations.endpoint_url` is the S3 HTTP or HTTPS endpoint and
+    - `s3_configurations.endpoint_url` is the S3 HTTP or HTTPS endpoint (the OIM
+      host name for MinIO), `s3_configurations.boot_endpoint_url` is present and
+      empty unless an external S3 `endpoint_url` is an IPv6 address, and
       `s3_configurations.bucket` is `boot-images`.
     - Every expected architecture and functional group appears under
       `functional_group_images`.
@@ -617,7 +629,8 @@ If the push to Harbor failed, the run keeps the local images and prints a warnin
     overall_status: "success"
     image_build_type: "image-thrillhouse"
     s3_configurations:
-      endpoint_url: "http://10.20.0.1:9000"
+      endpoint_url: "http://oim.example.com:9000"
+      boot_endpoint_url: ""
       bucket: "boot-images"
     functional_group_images:
       - x86_64:
@@ -797,8 +810,10 @@ If the push to Harbor failed, the run keeps the local images and prints a warnin
   with:
 
     ```bash title="Run on: OIM host"
-    /usr/local/bin/regctl registry set --tls disabled <SYSTEM_ADMIN_NIC_IPV4>:5000
+    /usr/local/bin/regctl registry set --tls disabled <SYSTEM_OIM_HOSTNAME>:5000
     ```
+
+  Use the OIM host name, because clients address the registry by that name.
 
 - **The PowerScale endpoint is rejected**: Confirm that
   `s3_configurations.provider` is `powerscale`, `endpoint_url` is a reachable

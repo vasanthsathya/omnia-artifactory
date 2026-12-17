@@ -17,19 +17,21 @@ $OMNIA_DATA_PATH/image_build_manager/input/$OMNIA_PROJECT_NAME/image_build_confi
 |---|---|---|---|
 | `repo_manager_output_path` | string | Yes | Full path to `repo_status.yml` produced by Repository Manager. |
 | `s3_configurations.provider` | string | Yes | `minio` or `powerscale`. |
-| `s3_configurations.endpoint_url` | string | Yes | Empty for MinIO; valid HTTP(S) URL for PowerScale. |
+| `s3_configurations.endpoint_url` | string | Yes | Empty for MinIO; valid HTTP(S) URL for PowerScale. The host is a host name, an IPv4 address, or an IPv6 address in brackets, for example `https://[fd00::200]:9021`. An IPv6 address without brackets is rejected. |
+| `s3_configurations.boot_endpoint_url` | string | No | External S3 only. HTTP(S) URL whose host is a host name that has an A record or an IPv4 address; an IPv6 address is rejected. Orchestrator uses it to fetch the root file system during network boot, because the boot network is IPv4-only. It is used only when `endpoint_url` is an IPv6 address. In every other case the value is ignored with a warning and `build_status.yml` records an empty value. |
 | `functional_groups_source` | string | Yes | `config` or `catalog`; source value is `catalog`. |
 | `build_image.max_parallel` | integer | Yes | 0 through 64; `0` means unlimited. |
 | `build_image.build_timeout` | integer | Yes | 600 through 86400 seconds. |
 | `build_image.force_rebuild` | boolean | Yes | `false` permits catalog dictionary or config-cache reuse; `true` bypasses reuse and rebuilds requested groups. |
 | `build_image.backup_s3_images` | boolean | Yes | In config mode, copy rebuilt S3 image artifacts to `_prev`; catalog mode does not create `_prev`. |
 | `build_image.repo_ssl_verify` | boolean | Yes | Enable SSL and GPG verification for RPM repositories. |
-| `aarch64_inventory_host_ip` | IPv4 string | No | Empty disables aarch64 builds. |
-| `aarch64_ssh_user` | string | Conditional | Required when an ARM host IP is provided; source value is `root`. |
+| `aarch64_inventory_host` | string | No | DNS host name, IPv4 address, or IPv6 address (global unicast or unique-local) of the aarch64 build host. Empty disables aarch64 builds. A link-local address is rejected. |
+| `aarch64_inventory_host_ip` | string | No | Deprecated name of `aarch64_inventory_host`. Accepted for one release with a warning that names the new field. If you set both names to different values, validation fails and names both fields. |
+| `aarch64_ssh_user` | string | Conditional | Required when an ARM host is provided; source value is `root`. |
 | `external_oci_registry` | object | No | Connection settings for an external Harbor registry. Omit the section to keep the images in the local registry only. |
 | `external_oci_registry.registry_type` | string | Conditional | Required when the section is present. `harbor` is the only accepted value. |
 | `external_oci_registry.registry_protocol` | string | Conditional | Required when the section is present. `http` or `https`. `http` is accepted only with `tls_verify: false`. |
-| `external_oci_registry.registry_hostname` | string | Conditional | Required when the section is present. Host name or IPv4 address, up to 253 characters. Empty labels (`..`) are rejected. |
+| `external_oci_registry.registry_host` | string | Conditional | Required when the section is present. Host name, IPv4 address, or IPv6 address, up to 253 characters. An IPv6 address must be global unicast or unique-local. Enter an IPv6 address without brackets; Image Build Manager adds the brackets in image references. A value in brackets is rejected. Empty labels (`..`) are rejected. |
 | `external_oci_registry.registry_port` | integer | No | 1 through 65535. The default is 443 for `https` and 80 for `http`. |
 | `external_oci_registry.namespace_name` | string | Conditional | Required when the section is present. Name of an existing Harbor project, up to 255 characters. Use lowercase letters and digits, separated by `.`, `_`, or `-`. |
 | `external_oci_registry.auth_type` | string | Conditional | Required when the section is present. `basic` is the only accepted value (user name or robot account name, and secret). |
@@ -44,6 +46,9 @@ $OMNIA_DATA_PATH/image_build_manager/input/$OMNIA_PROJECT_NAME/image_build_confi
 Unknown properties are rejected. S3 bucket names are fixed by the source and
 are not configuration fields.
 
+For dual-stack behavior, endpoint precedence, and the registry host form, see
+[Configure Image Build for Dual-Stack](../../HowTo/image_build_manager/configure_dual_stack_services.md).
+
 ## Usage example
 
 ```yaml title="File: /opt/omnia/image_build_manager/input/project_default/image_build_config.yml"
@@ -52,6 +57,7 @@ repo_manager_output_path: "/opt/omnia/repo_manager/output/project_default/repo_s
 s3_configurations:
   provider: "minio"
   endpoint_url: ""
+  # boot_endpoint_url: "https://172.16.107.200:9021"   # external S3 with an IPv6 endpoint_url only
 
 
 build_image:
@@ -63,13 +69,13 @@ build_image:
 
 functional_groups_source: "catalog"
 
-aarch64_inventory_host_ip: ""
+aarch64_inventory_host: ""
 aarch64_ssh_user: "root"
 
 # external_oci_registry:
 #   registry_type: "harbor"
 #   registry_protocol: "https"
-#   registry_hostname: "harbor.example.com"
+#   registry_host: "harbor.example.com"
 #   registry_port: 443
 #   namespace_name: "hpc-images"
 #   auth_type: "basic"

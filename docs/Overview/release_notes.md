@@ -2,6 +2,12 @@
 
 This page summarizes the features, enhancements, and changes introduced in each Omnia release.
 
+## Omnia v2.3.0.0-rc5
+
+| Feature | Description |
+| --- | --- |
+| **Dual-Stack Image Build Services** | In a dual-stack deployment, Image Build Manager serves MinIO and the local registry over IPv4 and IPv6 with the same exposure for both families. Build hosts address both services by the OIM host name in every deployment, IPv4-only included. In `build_status.yml`, `s3_configurations.endpoint_url` for MinIO now holds the OIM host name instead of the IPv4 address, and the new field `s3_configurations.boot_endpoint_url` is always written; it is empty except for an external S3 whose `endpoint_url` is an IPv6 address. `aarch64_inventory_host` replaces `aarch64_inventory_host_ip` (the old name is accepted for one release with a warning), and the aarch64 build host and `external_oci_registry.registry_host` accept a host name, an IPv4 address, or an IPv6 address. Every built image is validated for the NetworkManager components that nodes need to configure IPv6 after boot. **Required action for aarch64 builds:** make sure the aarch64 build host resolves the OIM host name. For more information, see [Configure Image Build for Dual-Stack](../HowTo/image_build_manager/configure_dual_stack_services.md) and [Image Build Manager contract](../Reference/domain_contracts/image_build_manager_contract.md). |
+
 ## Omnia v2.3.0.0-rc4
 
 | Feature | Description |

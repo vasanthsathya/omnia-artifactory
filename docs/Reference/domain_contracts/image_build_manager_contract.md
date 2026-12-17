@@ -165,7 +165,8 @@ output directory.
 |---|---|---|
 | `overall_status` | string | Reports `success` or `failed`. |
 | `image_build_type` | string | Fixed build provenance; always `image-thrillhouse`. |
-| `s3_configurations.endpoint_url` | string | S3 HTTP(S) endpoint without an artifact path. |
+| `s3_configurations.endpoint_url` | string | S3 HTTP(S) endpoint without an artifact path. For MinIO, the host is the OIM host name in every deployment, dual-stack or IPv4-only. For an external S3 provider, the configured value. An IPv6 address is enclosed in brackets. |
+| `s3_configurations.boot_endpoint_url` | string | Always written; additive. Empty, except for an external S3 provider whose `endpoint_url` is an IPv6 address. In that case it holds the configured IPv4-reachable boot endpoint, or stays empty when none is configured. Never an IPv6 address. An empty value means that Orchestrator uses `endpoint_url`. Absent in a file that an earlier release wrote. |
 | `s3_configurations.bucket` | string | Artifact bucket, currently `boot-images`. |
 | `functional_group_images[].functional_group` | string | Functional-group name with its architecture suffix. |
 | `functional_group_images[].kernel` | string | Endpoint-relative kernel object path. |
@@ -174,7 +175,7 @@ output directory.
 
 Each artifact path includes the bucket name, omits the endpoint and `s3://`
 scheme, and ends with the object filename. Consumers construct a download URL
-as `<s3_configurations.endpoint_url>/<artifact-path>`.
+as `<s3_configurations.endpoint_url>/<artifact-path>`. When `s3_configurations.boot_endpoint_url` is not empty, Orchestrator uses it instead of `endpoint_url` for the root file system URL during network boot. When it is empty, Orchestrator uses `endpoint_url`. If an external S3 `endpoint_url` is an IPv6 address and `boot_endpoint_url` is empty, Orchestrator stops provisioning before any node boots.
 
 `image_build_type` records fixed build provenance. The value is always `image-thrillhouse`. It is an output field only; `image_build_config.yml` no longer accepts an `image_build_type` parameter.
 
