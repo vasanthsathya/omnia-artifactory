@@ -202,6 +202,7 @@ nav:
       - Migrate IPoIB to Dual-Stack: HowTo/orchestrator/configure_infiniband_ipv6_upgrade.md
       - Cluster DNS Concepts: Overview/cluster_dns.md
       - Configure Cluster DNS: HowTo/orchestrator/configure_cluster_dns.md
+      - Configure Custom Hostnames: HowTo/orchestrator/configure_custom_hostnames.md
       - Configure Multi-Subnet DHCP: HowTo/orchestrator/configure_multi_subnet_dhcp.md
       - Configure PXE Boot: HowTo/orchestrator/configure_pxe_boot.md
       - Configure Storage: HowTo/orchestrator/configure_storage.md

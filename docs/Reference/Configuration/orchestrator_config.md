@@ -19,7 +19,7 @@ The Orchestrator data root is `$OMNIA_DATA_PATH/orchestrator`.
 | `pxe_mapping_file_path` | string | Yes | Empty uses `pxe_mapping_file.csv` from the current project input directory. |
 | `language` | string | Yes | `en_US.UTF-8`; this is the only language accepted by current validation. |
 | `default_lease_time` | string or integer | Yes | `86400`; must resolve to a positive number of seconds. |
-| `dns_enabled` | boolean | No | `true`; enables DNS-based hostname resolution through coresmd. |
+| `dns_enabled` | boolean | No | `true`; enables DNS-based hostname resolution through coresmd. When `true`, custom hostnames resolve through dedicated CoreDNS server blocks with static CoreDHCP leases, and NID hostnames resolve dynamically through CoreSMD. When `false`, hostnames resolve through `/etc/hosts`. See [Configure Custom Hostnames](../../HowTo/orchestrator/configure_custom_hostnames.md). |
 | `kernel_version_override` | string | No | Empty selects the latest image; a value must match `X.Y.Z-suffix`. |
 | `additional_cloud_init_config_file` | string | No | Empty disables additional cloud-init. Set an absolute path to a supported file; Orchestrator validates and applies its common and per-functional-group directives during provisioning. Applies only to predefined functional groups. For `fg_` groups, use [functional_group_config.yml](functional_group_config.md). |
 | `catalog_file_path` | string | No | Empty uses the shared configured catalog path. |

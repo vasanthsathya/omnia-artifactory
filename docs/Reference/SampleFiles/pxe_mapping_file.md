@@ -129,12 +129,19 @@ addresses, BMC addresses, functional groups, optional parent metadata, and
 InfiniBand information against the physical inventory even when initial
 validation passes.
 
-By default, use the `nidxxx` hostname format, such as `nid001`. Custom
-lowercase hostnames are supported only when `dns_enabled` is set to `false`.
-In both cases, do not include a domain suffix.
+When `dns_enabled: true` (the default), you can use custom hostnames (for
+example, `gpu-worker-01`), standard NID hostnames (for example, `nid001` or
+`nid1000`), or mix both in the same cluster. The NID format (`nid` followed
+exclusively by digits) is reserved for NID naming, and zero-number NIDs (`nid0`,
+`nid000`) are rejected. When `dns_enabled: false`, hostnames resolve through
+`/etc/hosts`. In all cases, do not include a domain suffix. For the accepted
+and rejected formats, see [Hostname Requirements](../Appendices/hostname_requirements.md)
+and [Configure Custom Hostnames](../../HowTo/orchestrator/configure_custom_hostnames.md).
 
 ## Related documentation
 
+- [Configure Custom Hostnames](../../HowTo/orchestrator/configure_custom_hostnames.md)
+- [Hostname Requirements](../Appendices/hostname_requirements.md)
 - [Configure InfiniBand](../../HowTo/orchestrator/configure_infiniband.md)
 - [Create a mapping file](../../HowTo/discovery/create_mapping_file.md)
 - [Discover nodes using OME](../../HowTo/discovery/discover_nodes.md)

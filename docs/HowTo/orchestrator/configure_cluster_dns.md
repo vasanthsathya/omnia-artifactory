@@ -39,14 +39,16 @@ Cluster DNS is enabled by default. If you have disabled it and want to re-enable
 
     !!! note
         The default value is `true`. Set it to `false` to disable CoreDNS-based
-        cluster name resolution and use custom hostnames with `/etc/hosts`.
+        cluster name resolution and resolve hostnames through `/etc/hosts`.
 
     !!! important
 
-        By default, all `HOSTNAME` values in the PXE mapping file must use the
-        `nidxxx` format (e.g., `nid001`, `nid002`). Formats like `nid00001` are
-        not supported and will cause DNS resolution failures. Custom hostnames
-        are supported only when `dns_enabled` is set to `false`. See
+        When `dns_enabled` is `true`, `HOSTNAME` values in the PXE mapping file
+        can be custom hostnames (for example, `gpu-worker-01`), NID hostnames
+        (for example, `nid001` or `nid1000`), or a mix of both. The NID format
+        (`nid` followed exclusively by digits) is reserved, and zero-number NIDs
+        (`nid0`, `nid000`) are rejected. See
+        [Configure Custom Hostnames](configure_custom_hostnames.md) and
         [Cluster DNS Architecture and Hostname Requirements](../../Overview/cluster_dns.md) for details.
 
 3. Deploy or redeploy OpenCHAMI with coresmd (if not already deployed):

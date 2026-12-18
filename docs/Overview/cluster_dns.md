@@ -41,13 +41,21 @@ The generated OpenCHAMI Corefile:
 - generates node records using the fixed `nid` short name and a three-digit
   node identifier.
 
-By default, Orchestrator input validation requires every PXE mapping hostname
-to use the `nidNNN` form from `nid001` through `nid999`. During node
-registration, each generated per-category file, such as `nodes_slurm.yaml` or
-`nodes_kubernetes.yaml`, derives the numeric node ID from that suffix. Custom
-hostnames are supported only when Cluster DNS is disabled by setting
-`dns_enabled: false`; in that mode, node cloud-init uses the generated
-`/etc/hosts` mapping instead.
+By default, Orchestrator input validation accepts two kinds of PXE mapping
+hostnames, which you can mix in the same cluster:
+
+- NID hostnames, which are `nid` followed exclusively by digits with a positive
+  number (for example, `nid001` or `nid1000`). During node registration, each
+  generated per-category file, such as `nodes_slurm.yaml` or
+  `nodes_kubernetes.yaml`, derives the numeric node ID from the digits. CoreSMD
+  resolves these names dynamically.
+- Custom hostnames (for example, `gpu-worker-01`). A dedicated CoreDNS server
+  block with a static CoreDHCP lease resolves each custom hostname.
+
+The NID format is reserved for NID naming, and zero-number NIDs such as `nid0`
+and `nid000` are rejected. See [Configure Custom Hostnames](../HowTo/orchestrator/configure_custom_hostnames.md).
+When Cluster DNS is disabled by setting `dns_enabled: false`, node cloud-init
+uses the generated `/etc/hosts` mapping instead.
 
 When Orchestrator provisions a target category with Cluster DNS enabled, it:
 
@@ -176,7 +184,7 @@ Cluster DNS is enabled by default. If you have disabled it and want to re-enable
 
 ## Disable Cluster DNS
 
-To disable Cluster DNS and use custom hostnames with `/etc/hosts`:
+To disable Cluster DNS and resolve hostnames with `/etc/hosts`:
 
 1. Set `dns_enabled: false` in the staged `orchestrator_config.yml`.
 2. Run Orchestrator validation and provisioning again.
@@ -191,8 +199,9 @@ still contains its generated CoreDNS service and firewall rules.
 - **The DNS query times out:** Verify `openchami.target`, TCP and UDP port 53,
   and reachability of the OIM admin address from the affected node.
 - **The cluster name resolves to an unexpected node:** Compare the mapping
-  hostnames with the node IDs registered in SMD. The CoreDNS record is based on
-  the SMD node ID, not an arbitrary custom hostname.
+  hostnames with the node IDs registered in SMD. NID hostnames resolve from the
+  SMD node ID. Custom hostnames resolve from their dedicated CoreDNS records.
+  Reverse lookups return the inventory-based name.
 - **External names do not resolve:** Check the DNS addresses in
   `Networks.admin_network.dns` and verify that the OIM can reach them.
 - **An existing node still uses `/etc/hosts`:** Confirm that the node consumed

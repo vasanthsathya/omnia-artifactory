@@ -154,8 +154,10 @@ os_rhel_10_0_aarch64,grp7,ABEF78,,nid007,02:00:00:00:11:07,172.16.107.61,02:00:0
 
 ### Default (dns_enabled: true)
 
-By default, Cluster DNS is enabled and requires the `nidNNN` format (three-digit
-suffix from `nid001` through `nid999`):
+By default, Cluster DNS is enabled. You can use standard NID hostnames (`nid`
+followed by a non-zero number, such as `nid001` or `nid1000`), custom hostnames
+(such as `gpu-worker-01`), or a mix of both. Zero-number NIDs (`nid0`, `nid000`)
+are rejected:
 
 ```csv title="Example: Cluster DNS enabled (default)"
 FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IPV4,IB_IPV6
@@ -164,19 +166,19 @@ slurm_node_rhel_10_2_x86_64,grp1,ABCD34,,nid002,02:00:00:00:01:02,172.16.107.43,
 login_node_rhel_10_2_x86_64,grp2,ABCD56,,nid003,02:00:00:00:01:03,172.16.107.41,02:00:00:00:02:03,172.17.107.41,,,
 ```
 
-### Custom hostnames (dns_enabled: false)
+### Custom hostnames
 
-To use custom descriptive hostnames, set `dns_enabled: false` in
-`orchestrator_config.yml`:
+Custom descriptive hostnames work with Cluster DNS enabled (`dns_enabled: true`,
+the default). When `dns_enabled: false`, hostnames resolve through `/etc/hosts`.
 
-```csv title="Example: Cluster DNS disabled (custom hostnames)"
+```csv title="Example: custom hostnames"
 FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IPV4,IB_IPV6
 slurm_control_node_rhel_10_2_x86_64,grp0,ABCD12,,slurm-ctrl-01,02:00:00:00:01:01,172.16.107.52,02:00:00:00:02:01,172.17.107.52,InfiniBand.Slot.7-1,192.168.0.100,fd00:1b::100
 slurm_node_rhel_10_2_x86_64,grp1,ABCD34,,slurm-gpu-01,02:00:00:00:01:02,172.16.107.43,02:00:00:00:02:02,172.17.107.43,InfiniBand.Slot.7-1,192.168.0.101,fd00:1b::101
 login_node_rhel_10_2_x86_64,grp2,ABCD56,,login-01,02:00:00:00:01:03,172.16.107.41,02:00:00:00:02:03,172.17.107.41,,,
 ```
 
-For more details on hostname requirements, see [Hostname Requirements](../../Reference/Appendices/hostname_requirements.md).
+For more details on hostname requirements, see [Hostname Requirements](../../Reference/Appendices/hostname_requirements.md) and [Configure Custom Hostnames](../orchestrator/configure_custom_hostnames.md).
 
 ## Mapping rules
 
@@ -185,8 +187,9 @@ For more details on hostname requirements, see [Hostname Requirements](../../Ref
 - Keep nonempty `SERVICE_TAG`, `HOSTNAME`, normalized `ADMIN_MAC`, `ADMIN_IP`,
   nonempty `IB_IPV4`, and nonempty `IB_IPV6` values unique. Colon- and hyphen-delimited forms of the
   same admin MAC are treated as duplicates.
-- By default, use the three-digit `nidxxx` format, such as `nid001`. Custom
-  lowercase hostnames are supported only when `dns_enabled` is set to `false`.
+- With `dns_enabled: true` (the default), use custom lowercase hostnames, `nid`
+  hostnames with a non-zero number (such as `nid001` or `nid1000`), or both.
+  Zero-number NIDs (`nid0`, `nid000`) are rejected.
 - Do not include a domain suffix in `HOSTNAME`.
 - Leave an optional value empty by using consecutive commas; do not remove its
   column. `IB_NIC_NAME` requires at least one IB address (`IB_IPV4` or
